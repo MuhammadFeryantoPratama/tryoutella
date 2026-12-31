@@ -23,6 +23,47 @@ const questionSchema = z.object({
 
 router.use(requireAuth, requireAdmin);
 
+router.get('/packages', async (req, res, next) => {
+  try {
+    const pkgRes = await query('SELECT * FROM packages ORDER BY sort_order ASC');
+    const qCountRes = await query(
+      'SELECT package_id, COUNT(*)::int as count FROM questions GROUP BY package_id'
+    );
+    const qCountMap = Object.fromEntries(qCountRes.rows.map((q) => [q.package_id, q.count]));
+    const packages = pkgRes.rows.map((p) => ({
+      ...p,
+      available_questions: qCountMap[p.id] || 0,
+    }));
+    res.json({ packages });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/packages/:id', async (req, res, next) => {
+  try {
+    const schema = z.object({
+      is_published: z.union([z.boolean(), z.number().int().min(0).max(1)]),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Status paket tidak valid.' });
+    }
+    const published = parsed.data.is_published ? 1 : 0;
+    const badge = published ? 'Terbuka' : 'Terkunci';
+    const result = await query(
+      'UPDATE packages SET is_published = $1, badge = $2 WHERE id = $3 RETURNING *',
+      [published, badge, Number(req.params.id)]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: 'Paket tryout tidak ditemukan.' });
+    }
+    res.json({ package: result.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/questions', async (req, res, next) => {
   try {
     const { package_id, subtest_code, q } = req.query;

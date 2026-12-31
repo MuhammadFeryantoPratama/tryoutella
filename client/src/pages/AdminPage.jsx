@@ -8,6 +8,8 @@ import {
   Sparkles,
   FileText,
   Search,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useDialogStore } from '../store/useDialogStore';
@@ -206,10 +208,12 @@ function parseUploadedText(filename, content) {
 }
 
 export default function AdminPage() {
-  const [tab, setTab] = useState('questions'); // 'questions' | 'scores'
+  const [tab, setTab] = useState('questions'); // 'questions' | 'packages' | 'scores'
   const [createMode, setCreateMode] = useState('upload'); // 'upload' | 'manual'
   const [questions, setQuestions] = useState([]);
   const [scores, setScores] = useState([]);
+  const [packages, setPackages] = useState([]);
+  const [togglingPkgId, setTogglingPkgId] = useState(null);
 
   const [targetPkg, setTargetPkg] = useState(1);
   const [targetSubtest, setTargetSubtest] = useState('PU');
@@ -230,11 +234,32 @@ export default function AdminPage() {
     apiFetch('/admin/questions').then((d) => setQuestions(d.questions)).catch(console.error);
   const loadScores = () =>
     apiFetch('/admin/scores').then((d) => setScores(d.scores)).catch(console.error);
+  const loadPackages = () =>
+    apiFetch('/admin/packages').then((d) => setPackages(d.packages)).catch(console.error);
 
   useEffect(() => {
     loadQuestions();
     loadScores();
+    loadPackages();
   }, []);
+
+  const handleTogglePackage = async (pkg) => {
+    setTogglingPkgId(pkg.id);
+    try {
+      const nextStatus = pkg.is_published ? 0 : 1;
+      const res = await apiFetch(`/admin/packages/${pkg.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_published: nextStatus }),
+      });
+      setPackages((prev) =>
+        prev.map((p) => (p.id === pkg.id ? { ...p, ...res.package } : p))
+      );
+    } catch (error) {
+      setErr(error.message);
+    } finally {
+      setTogglingPkgId(null);
+    }
+  };
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -385,6 +410,14 @@ export default function AdminPage() {
             }`}
           >
             <BookOpenCheck className="h-3.5 w-3.5" /> Kelola Soal
+          </button>
+          <button
+            onClick={() => setTab('packages')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              tab === 'packages' ? 'bg-[#B81D64] text-white' : 'text-[#6F5A6A]'
+            }`}
+          >
+            <Unlock className="h-3.5 w-3.5" /> Buka / Kunci TO
           </button>
           <button
             onClick={() => setTab('scores')}
@@ -782,6 +815,53 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
+        </div>
+      ) : tab === 'packages' ? (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {packages.map((pkg) => {
+            const isOpen = Boolean(pkg.is_published);
+            const busy = togglingPkgId === pkg.id;
+            return (
+              <div
+                key={pkg.id}
+                className="flex flex-col justify-between rounded-3xl border border-[#EEDCE3] bg-white p-5 transition hover:border-[#D9A7BD]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        isOpen
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-[#EEDCE3]/70 text-[#6F5A6A]'
+                      }`}
+                    >
+                      {isOpen ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                      {isOpen ? 'Terbuka' : 'Terkunci'}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#6F5A6A]">
+                      {pkg.available_questions || 0} Soal
+                    </span>
+                  </div>
+                  <h3 className="mt-3 text-base font-extrabold text-[#2D1B2E]">{pkg.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6F5A6A]">{pkg.description}</p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleTogglePackage(pkg)}
+                  className={`mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition disabled:opacity-60 ${
+                    isOpen
+                      ? 'border border-[#EEDCE3] bg-[#FAF4F6] text-[#6F5A6A] hover:bg-rose-50 hover:text-rose-600'
+                      : 'bg-[#B81D64] text-white hover:bg-[#961450]'
+                  }`}
+                >
+                  {isOpen ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                  {busy ? 'Menyimpan...' : isOpen ? `Kunci ${pkg.code}` : `Buka ${pkg.code}`}
+                </button>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="mt-5 overflow-hidden rounded-3xl border border-[#EEDCE3] bg-white">
