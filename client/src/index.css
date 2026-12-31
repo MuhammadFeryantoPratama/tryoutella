@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-blush: #faf4f6;
+  --color-blush-soft: #fceaf1;
+  --color-blush-border: #eedce3;
+  --color-berry: #b81d64;
+  --color-berry-dark: #961450;
+  --color-plum: #2d1b2e;
+  --color-muted: #6f5a6a;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  background-color: #faf4f6;
+  color: #2d1b2e;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Dark mode theme overrides */
+html.dark body {
+  background-color: #140e16;
+  color: #f4eaf0;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #1f1522 !important;
+}
+
+html.dark .bg-\[\#FAF4F6\] {
+  background-color: #140e16 !important;
+}
+
+html.dark .bg-\[\#FCEAF1\],
+html.dark .bg-\[\#FCEAF1\]\/60,
+html.dark .bg-\[\#FCEAF1\]\/50,
+html.dark .bg-\[\#FCEAF1\]\/40 {
+  background-color: #311a2a !important;
+}
+
+html.dark .border-\[\#EEDCE3\],
+html.dark .border-\[\#F4E8ED\],
+html.dark .divide-\[\#F4E8ED\] > :not(:last-child) {
+  border-color: #3b2638 !important;
+}
+
+html.dark .text-\[\#2D1B2E\] {
+  color: #f6ecf2 !important;
+}
+
+html.dark .text-\[\#6F5A6A\] {
+  color: #c2aab9 !important;
+}
+
+html.dark .from-\[\#FCEAF1\] {
+  --tw-gradient-from: #2c1826 !important;
+}
+
+html.dark .via-\[\#FDF6F9\],
+html.dark .via-white,
+html.dark .to-white {
+  --tw-gradient-via: #1f1522 !important;
+  --tw-gradient-to: #1f1522 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: #f6ecf2;
+}
+
+/* Soft subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e2c6d2;
+  border-radius: 9999px;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #4d3048;
+}
