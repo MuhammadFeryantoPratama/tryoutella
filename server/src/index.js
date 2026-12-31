@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { initSchema } = require('./db/database');
 const authRoutes = require('./routes/auth');
 const packageRoutes = require('./routes/packages');
 const adminRoutes = require('./routes/admin');
@@ -12,7 +13,7 @@ app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', app: 'Tryout Bu Ella API' });
+  res.json({ status: 'ok', app: 'Tryout Bu Ella API (PostgreSQL)' });
 });
 
 app.use('/api/auth', authRoutes);
@@ -24,6 +25,13 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ error: 'Terjadi kesalahan pada server.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Tryout Bu Ella API berjalan di http://localhost:${PORT}`);
-});
+initSchema()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Tryout Bu Ella API berjalan di http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Gagal menghubungkan ke PostgreSQL:', err.message);
+    process.exit(1);
+  });
