@@ -1,6 +1,7 @@
 {
   "version": 2,
-  "buildCommand": "echo Backend ready",
+  "buildCommand": "mkdir -p public",
+  "outputDirectory": "public",
   "rewrites": [
     { "source": "/(.*)", "destination": "/api/index.js" }
   ]
